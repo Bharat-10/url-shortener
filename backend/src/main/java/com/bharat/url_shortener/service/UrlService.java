@@ -11,6 +11,7 @@ import com.bharat.url_shortener.repository.UrlRepository;
 import com.bharat.url_shortener.util.SecurityUtils;
 import com.bharat.url_shortener.util.ShortCodeGenerator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,9 @@ public class UrlService {
 
     private final UrlRepository urlRepository;
     private final ClickRepository clickRepository;
+
+    @Value("${app.cache.enabled:true}")
+    private boolean cacheEnabled = true;
 
 
     public Url create(String longUrl, String customAlias, LocalDateTime expiresAt) {
@@ -82,9 +86,11 @@ public class UrlService {
 
     public String getLongUrl(String code) {
         String key = KEY_PREFIX + code;
-        String cached = redis.opsForValue().get(key);
-        if (cached != null) {
-            return cached;
+        if (cacheEnabled) {
+            String cached = redis.opsForValue().get(key);
+            if (cached != null) {
+                return cached;
+            }
         }
         Url url = urlRepository.findByShortCode(code).orElseThrow(() -> new UrlNotFoundException("Short URL not found"));
         if (url.getExpiresAt() != null && url.getExpiresAt().isBefore(LocalDateTime.now())) {
@@ -97,7 +103,7 @@ public class UrlService {
                 ttl = untilExpiry;
             }
         }
-        if (ttl.isPositive()) {
+        if (cacheEnabled && ttl.isPositive()) {
             redis.opsForValue().set(key, url.getLongUrl(), ttl);
         }
         return url.getLongUrl();

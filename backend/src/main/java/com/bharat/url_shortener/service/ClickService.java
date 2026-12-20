@@ -7,6 +7,7 @@ import com.bharat.url_shortener.entity.Url;
 import com.bharat.url_shortener.repository.ClickRepository;
 import com.bharat.url_shortener.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,11 @@ public class ClickService {
     private final ClickRepository clickRepository;
     private final KafkaTemplate<String, ClickEvent> kafkaTemplate;
 
+    // true (default): publish to Kafka, a consumer saves the click later (off the redirect path).
+    // false: save the click to MySQL inside the request. Only used to benchmark the difference.
+    @Value("${app.analytics.async:true}")
+    private boolean asyncAnalytics = true;
+
     public void record(String shortCode, String referrer, String userAgent) {
         ClickEvent event = new ClickEvent(
                 shortCode,
@@ -28,6 +34,17 @@ public class ClickService {
                 referrer,
                 userAgent
         );
-        kafkaTemplate.send(TOPIC, event);
+        if (asyncAnalytics) {
+            kafkaTemplate.send(TOPIC, event);
+            return;
+        }
+        urlRepository.findByShortCode(shortCode).ifPresent(url -> {
+            Click click = new Click();
+            click.setUrlId(url.getId());
+            click.setClickedAt(LocalDateTime.parse(event.clickedAt()));
+            click.setReferrer(referrer);
+            click.setUserAgent(userAgent);
+            clickRepository.save(click);
+        });
     }
 }
