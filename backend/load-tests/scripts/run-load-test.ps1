@@ -1,7 +1,8 @@
 # Runs the redirect load test and reports MySQL reads + Redis hit/miss counts.
 # Usage (from backend\load-tests):
-#   powershell -ExecutionPolicy Bypass -File .\run-load-test.ps1 -Code 1Tq1E7p
+#   powershell -ExecutionPolicy Bypass -File .\scripts\run-load-test.ps1 -Code 1Tq1E7p
 param([string]$Code = "1Tq1E7p")
+Set-Location $PSScriptRoot
 
 function Get-Clicks {
     $line = docker exec url-shortener-mysql-1 mysql -uroot -proot -N -e "SELECT COUNT(*) FROM urlshortener.clicks;" 2>$null

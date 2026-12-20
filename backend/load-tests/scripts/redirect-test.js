@@ -1,5 +1,5 @@
 // k6 load test for the redirect endpoint: GET /{code}
-// Run: k6 run -e CODE=<shortCode> redirect-test.js
+// Run (from load-tests): k6 run -e CODE=<shortCode> scripts/redirect-test.js
 import http from 'k6/http';
 import { check } from 'k6';
 

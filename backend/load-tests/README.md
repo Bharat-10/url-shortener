@@ -2,6 +2,10 @@
 
 Benchmarks for the redirect endpoint (`GET /{code}`) using [k6](https://k6.io).
 
+## Folder layout
+
+- `scripts/`: the k6 test (`redirect-test.js`) and a PowerShell runner that also reports MySQL reads, clicks saved, and Redis hits/misses
+
 ## How to run
 
 1. Start MySQL, Redis and Kafka: `docker compose up -d` (from the repo root)
@@ -9,9 +13,9 @@ Benchmarks for the redirect endpoint (`GET /{code}`) using [k6](https://k6.io).
    - `APP_CACHE_ENABLED` = `true` (default) / `false`: Redis cache-aside on the redirect path
    - `APP_ANALYTICS_ASYNC` = `true` (default) / `false`: publish clicks to Kafka, or write them to MySQL inside the request
 3. From this folder (Windows PowerShell):
-   `powershell -ExecutionPolicy Bypass -File .\run-load-test.ps1 -Code <shortCode>`
+   `powershell -ExecutionPolicy Bypass -File .\scripts\run-load-test.ps1 -Code <shortCode>`
 
-The script runs `redirect-test.js` (50 concurrent virtual users for 30 s, `redirects: 0` so only our 302 response is timed)
+The script runs `scripts/redirect-test.js` (50 concurrent virtual users for 30 s, `redirects: 0` so only our 302 response is timed)
 and reports MySQL `Com_select` delta, clicks persisted during the run, and Redis keyspace hits/misses.
 Each configuration was run twice and the second (warm JVM) run recorded.
 
