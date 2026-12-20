@@ -5,6 +5,18 @@ A full-stack link shortening service: sign up, shorten long URLs (random or cust
 **Backend:** Java 25, Spring Boot 4, Spring Security (JWT), Spring Data JPA, MySQL, Redis, Apache Kafka, ZXing, Docker
 **Frontend:** React 19, Vite, TanStack Query, React Router, Tailwind CSS
 
+## Benchmarks
+
+Load-tested with [k6](https://k6.io) at 50 concurrent users for 30 s on a local Docker setup.
+Method, raw numbers and how to reproduce: [`backend/load-tests`](backend/load-tests/README.md).
+
+| | Result |
+|---|---|
+| Redis cache-aside on redirects | p95 16.4 → 7.8 ms (−52%), 4.1K → 9.2K req/s (2.3×), ~99% fewer MySQL reads (99.98% hit rate) |
+| Click analytics through Kafka vs. writing each click in the request | 670 → 9.7K req/s (14.5×), p95 90.4 → 7.3 ms (−92%) |
+| Short-code collisions in 1M generated codes | 0 |
+| Unit tests | 29 JUnit 5 / Mockito tests, 98% line coverage on `UrlService` (`mvnw test` + JaCoCo) |
+
 ## Features
 
 - **Auth** — BCrypt-hashed passwords, 15-minute JWT access tokens, and 7-day refresh tokens stored in MySQL and rotated on every use. Reusing a revoked refresh token logs the user out of all sessions. The frontend refreshes tokens automatically on a `401`.
